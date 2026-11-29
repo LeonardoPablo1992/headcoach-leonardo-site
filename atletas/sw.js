@@ -1,6 +1,6 @@
 /* App de atletas: siempre intenta la versión más nueva; si no hay señal, abre la última guardada.
    Nunca guarda datos de Supabase (sesiones, planes, registros). */
-const CACHE = 'atletas-app-v1';
+const CACHE = 'atletas-app-v2';
 const SHELL = ['/atletas/', '/atletas/supabase.js', '/atletas/manifest.webmanifest',
   '/atletas/app/icon-192.png', '/atletas/app/icon-512.png'];
 

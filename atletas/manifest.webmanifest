@@ -1,0 +1,18 @@
+{
+  "name": "Atletas · Head Coach Leonardo Pablo",
+  "short_name": "Atletas HC",
+  "description": "Tu plan de entrenamiento y nutrición, registros y progreso.",
+  "id": "/atletas/",
+  "start_url": "/atletas/?app=1",
+  "scope": "/atletas/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f9f7",
+  "theme_color": "#19e6a4",
+  "lang": "es-MX",
+  "icons": [
+    { "src": "app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

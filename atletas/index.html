@@ -461,6 +461,8 @@ details.exv[open] summary .chev{transform:rotate(180deg)}
 .scroll-x{overflow-x:auto}
 .vprev{border:0;background:var(--tb-fff1f2);color:var(--tt-e11d48);border-radius:7px;width:28px;height:28px;display:grid;place-items:center;flex-shrink:0}
 .vwrap{display:flex;gap:4px;align-items:center}
+.vpaste{border:0;background:var(--green-50);color:var(--green-d);border:1px solid var(--green-200);border-radius:7px;height:28px;padding:0 8px;font:700 11px/1 inherit;font-family:inherit;display:inline-flex;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;white-space:nowrap}
+.inrow .vpaste{height:30px;margin-right:6px;font-size:12px}
 .vframe{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;width:100%}
 .vframe iframe,.vframe video{width:100%;height:100%;border:0;display:block}
 .vthumb{display:grid;place-items:center;background:linear-gradient(135deg,#1f2937,#111827);color:#fff}
@@ -770,6 +772,9 @@ img.avatar{object-fit:cover;display:block;padding:0}
 .exc .top .cat{flex:0 1 170px}
 .exc .top .vw{flex:1.4 1 180px;display:flex;gap:4px;align-items:center}
 .exc .top .vw input{flex:1;border-color:var(--tl-fecdd3);background:var(--tb-fff8f9)}
+.exc .top .vw input{width:0;min-width:0}
+.vwrap input{min-width:0}
+@media(max-width:600px){.exc .top .vw{flex:1 1 100%}}
 .exc .num{min-width:30px;height:30px;padding:0 4px;border-radius:9px;background:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--muted);flex-shrink:0}
 .exc .num.g{background:var(--green);color:var(--on-green)}
 .exc .mv{display:inline-flex;gap:2px}
@@ -1295,6 +1300,23 @@ function vInfo(url){
   return null;
 }
 const ytId=vInfo;
+/* Links copiados desde la app de YouTube: saca el link del texto compartido y quita el rastreo (?si=…) */
+function cleanVid(raw){
+  const t=String(raw||'').trim();if(!t)return '';
+  const u=(t.match(/https?:\/\/[^\s<>"']+/i)||[t.replace(/^(?=(?:www\.|m\.)?youtu)/i,'https://')])[0];
+  const m=u.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/);
+  if(m) return /\/shorts\//.test(u)?`https://youtube.com/shorts/${m[1]}`:`https://youtu.be/${m[1]}`;
+  return vInfo(u)?u:t;
+}
+const VID_SEL='.yt-in,#f_vurl,#x_v,input[placeholder="Link del video"]';
+document.addEventListener('input',e=>{const el=e.target;if(!el.matches||!el.matches(VID_SEL))return;const c=cleanVid(el.value);if(c!==el.value.trim()&&vInfo(c))el.value=c},true);
+function pasteVid(btn){
+  const inp=btn.parentElement.querySelector('input');if(!inp)return;
+  const done=t=>{const c=cleanVid(t);if(!c){toast('No hay nada copiado');return}if(!vInfo(c)){toast('Lo copiado no es un link de video');return}inp.value=c;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));toast('Link pegado')};
+  if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(done).catch(()=>{inp.focus();toast('Mantén presionado el campo y elige «Pegar»')})}
+  else{inp.focus();toast('Mantén presionado el campo y elige «Pegar»')}
+}
+const PASTE_BTN='<button type="button" class="vpaste" title="Pegar el link copiado" onclick="pasteVid(this)">📋 Pegar</button>';
 function vEmbed(info,autoplay){
   if(!info) return '';
   if(info.kind==='file') return `<video src="${esc(info.embed)}" controls playsinline ${autoplay?'autoplay':''}></video>`;
@@ -3025,8 +3047,8 @@ function formBody(k){
   case 'video': return `
     <div class="row" style="flex-wrap:wrap"><div style="min-width:240px">
       <div class="field"><label>Título del video</label><input id="f_vtitle" placeholder="Ej. Técnica de hip thrust"></div>
-      <div class="field"><label>Link del video</label><div class="inrow"><span class="pre">${ic('video',18)}</span><input id="f_vurl" placeholder="Pega aquí el link del video" oninput="ytPreview()"></div>
-      <small>Solo se guarda el link; el atleta lo reproduce aquí mismo sin que el video se suba a la página.</small></div>
+      <div class="field"><label>Link del video</label><div class="inrow"><span class="pre">${ic('video',18)}</span><input id="f_vurl" placeholder="Pega aquí el link del video" oninput="ytPreview()">${PASTE_BTN}</div>
+      <small>En la app de YouTube toca <b>Compartir → Copiar vínculo</b> y aquí toca <b>📋 Pegar</b>. Solo se guarda el link.</small></div>
       ${libVideoSelect()}
       <div class="field"><label>Indicación para el atleta</label><textarea id="f_vnote" placeholder="¿Qué debe observar en el video?"></textarea></div>
     </div><div style="min-width:240px"><div class="field"><label>Vista previa</label><div id="ytPrev" class="ytprev empty">Pega un link para ver la vista previa</div></div></div></div>
@@ -3882,7 +3904,7 @@ function openExercise(id){
     <div class="field"><label>Ejercicio</label><input id="x_n" value="${esc(x.name)}" placeholder="Ej. Hip thrust con barra"></div>
     <div class="row"><div class="field"><label>Grupo muscular</label><select id="x_g">${GROUPS.map(g=>`<option ${g===x.group?'selected':''}>${g}</option>`).join('')}</select></div>
     <div class="field"><label>Tipo de entrenamiento</label><select id="x_t">${TTYPES.map(g=>`<option ${g===normType(x.type)?'selected':''}>${g}</option>`).join('')}</select></div></div>
-    <div class="field"><label>Link de video</label><div class="inrow"><span class="pre">${ic('video',18)}</span><input id="x_v" value="${esc(x.video)}" placeholder="Pega aquí el link del video" oninput="videoPreview('x_v','x_prev')"></div><small>Solo se guarda el link.</small></div>
+    <div class="field"><label>Link de video</label><div class="inrow"><span class="pre">${ic('video',18)}</span><input id="x_v" value="${esc(x.video)}" placeholder="Pega aquí el link del video" oninput="videoPreview('x_v','x_prev')">${PASTE_BTN}</div><small>Solo se guarda el link.</small></div>
     <div class="field"><label>Notas técnicas</label><textarea id="x_notes" placeholder="Claves de ejecución, errores comunes…">${esc(x.notes||'')}</textarea></div>
   </div><div style="min-width:240px"><div class="field"><label>Vista previa</label><div id="x_prev" class="ytprev empty">Pega un link para ver la vista previa</div></div>
   ${id?`<div class="muted" style="font-size:12px">Origen: ${(x.src||[]).map(esc).join(', ')||'—'}</div>`:''}</div></div></div>
@@ -4019,7 +4041,7 @@ function aeroCard(mode,a,i,e,lab,P,at,vid){
    <div class="top"><span class="num">${lab}</span>
     <input class="nm" ${at('name')} list="dl_ex" value="${esc(e.name||'')}" placeholder="Ej. Cardio LISS">
     ${P?`<select class="cat" ${at('cat')} onchange="exCat(${i},this.value)" title="Categoría">${CATS.map(c=>`<option ${c===e.cat?'selected':''}>${c}</option>`).join('')}</select>`:''}
-    <span class="vwrap vw"><input class="yt-in" ${at('video')} value="${esc(e.video||'')}" placeholder="Link del video" oninput="rowPrev(this,'${vid}')"><button type="button" class="vprev" title="Vista previa" onclick="prevInput(this)">${ic('play',12,true)}</button></span>
+    <span class="vwrap vw"><input class="yt-in" ${at('video')} value="${esc(e.video||'')}" placeholder="Link del video" oninput="rowPrev(this,'${vid}')">${PASTE_BTN}<button type="button" class="vprev" title="Vista previa" onclick="prevInput(this)">${ic('play',12,true)}</button></span>
     <span class="mv"><button type="button" title="Subir" onclick="exMove('${mode}',${a},${i},-1)">↑</button><button type="button" title="Bajar" onclick="exMove('${mode}',${a},${i},1)">↓</button></span>
     <button type="button" class="del" title="Quitar" onclick="${P?`planDelRow(${i})`:`delEx(${a},${i})`}">${ic('trash',15)}</button></div>
    <div class="aero-tag">🏃 Trabajo aeróbico <button type="button" class="tchip ghost" style="margin-left:4px" onclick="fromAero('${mode}',${a},${i})" title="Regresar a ejercicio de fuerza">💪 Cambiar a fuerza</button> ${ath&&karvonen(ath)?'':`<span class="muted" style="font-weight:500">· ${P?'la FCE en lpm se calcula al asignarlo a un cliente con edad y FC en reposo':'agrega edad y FC en reposo del cliente para ver la FCE en lpm'}</span>`}</div>
@@ -4047,7 +4069,7 @@ function exCard(mode,a,i,e,lab,g){
    <div class="top"><span class="num ${inG?'g':''}">${lab}</span>
     <input class="nm" ${at('name')} list="dl_ex" value="${esc(e.name||'')}" placeholder="Ejercicio" onchange="libFill(this)">
     ${P?`<select class="cat" ${at('cat')} onchange="exCat(${i},this.value)" title="Categoría">${CATS.map(c=>`<option ${c===e.cat?'selected':''}>${c}</option>`).join('')}</select>`:''}
-    <span class="vwrap vw"><input class="yt-in" ${at('video')} value="${esc(e.video||'')}" placeholder="Link del video" oninput="rowPrev(this,'${vid}')"><button type="button" class="vprev" title="Vista previa" onclick="prevInput(this)">${ic('play',12,true)}</button></span>
+    <span class="vwrap vw"><input class="yt-in" ${at('video')} value="${esc(e.video||'')}" placeholder="Link del video" oninput="rowPrev(this,'${vid}')">${PASTE_BTN}<button type="button" class="vprev" title="Vista previa" onclick="prevInput(this)">${ic('play',12,true)}</button></span>
     <span class="mv"><button type="button" title="Subir" onclick="exMove('${mode}',${a},${i},-1)">↑</button><button type="button" title="Bajar" onclick="exMove('${mode}',${a},${i},1)">↓</button></span>
     <button type="button" class="del" title="Quitar" onclick="${P?`planDelRow(${i})`:`delEx(${a},${i})`}">${ic('trash',15)}</button></div>
    <div class="tchips">${inG?'':TYPE_LIST.filter(t=>t!=='Dropset').map(t=>`<button type="button" class="tchip ${t==='Aislado'?'on':''}" title="${esc(TYPE_TIP[t])}" onclick="exType('${mode}',${a},${i},'${t}')">${t}</button>`).join('')}<button type="button" class="tchip drop ${e.drop?'on':''}" title="${esc(TYPE_TIP.Dropset)}" onclick="exType('${mode}',${a},${i},'Dropset')">${e.drop?'✓ ':''}Dropset</button><button type="button" class="tchip aero-t" title="Convertir en trabajo aeróbico: quita series, reps, RIR, tempo y descanso" onclick="toAero('${mode}',${a},${i})">🏃 Aeróbico</button>${inG?`<button type="button" class="tchip ghost" onclick="exType('${mode}',${a},${i},'Aislado')">Sacar del grupo</button>`:''}${exNoteChip(mode,a,i,e)}</div>
